@@ -28,7 +28,8 @@ citerag is a self-hostable REST API for retrieval-augmented generation (RAG) ove
 | Streaming responses (SSE) | Done |
 | Collections to separate document sets | Done |
 | Follow-up questions rewritten from chat history | Done |
-| Evaluation suite (faithfulness, answer relevance) | Planned |
+| Evaluation dataset and runner | Done |
+| Evaluation metrics (faithfulness, answer relevance) | Planned |
 | Docker image and one-command deploy | Planned |
 
 Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones).
@@ -96,6 +97,16 @@ Open http://localhost:8000/docs for the interactive API.
 **Collections:** every endpoint except `/health` takes an optional collection to keep document sets apart: a `collection` field in the `/search` and `/ask` JSON body, a `?collection=` query parameter on the `/documents` endpoints. Names are 1-61 letters, digits, `.`, `_` or `-`, starting and ending with a letter or digit. Omit it to use the default collection; an unknown collection is simply empty.
 
 More endpoints land as milestones complete.
+
+## Evaluation
+
+`eval/dataset.json` holds a small QA set over the sample documents in `eval/docs/`, including one question the documents cannot answer. With the API running:
+
+```bash
+uv run python -m citerag.evaluate --url http://localhost:8000 --out eval/results.json
+```
+
+The runner empties and refills the `eval` collection, sends every question to `/ask`, and writes one JSON record per question (`answer`, `refused`, `cited_files`, `source_hit`, `seconds`). `source_hit` is true when the answer cites the expected file, or, for the unanswerable question, when it refuses.
 
 ## Development
 
