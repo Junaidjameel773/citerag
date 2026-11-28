@@ -1,0 +1,73 @@
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from citerag.answer import REFUSAL
+from citerag.evaluate import DATASET, ask_all, ingest, load_dataset, main, summary
+from citerag.main import app, get_cached_llm
+
+ROOT = Path(__file__).parent.parent
+
+
+class SourceOneLLM:
+    """Cites source [1] for every question, refuses the unanswerable one."""
+
+    def complete(self, messages):
+        return REFUSAL if "photovoltaic" in messages[-1]["content"] else "From the docs [1]."
+
+
+@pytest.fixture
+def client():
+    app.dependency_overrides[get_cached_llm] = SourceOneLLM
+    return TestClient(app)
+
+
+def test_bundled_dataset_is_valid():
+    dataset = load_dataset(ROOT / DATASET)
+    for rel in dataset["documents"]:
+        assert (ROOT / "eval" / rel).is_file()
+    names = {Path(rel).name for rel in dataset["documents"]}
+    assert {q["source"] for q in dataset["questions"]} <= names | {None}
+
+
+def test_load_dataset_rejects_blank_question(tmp_path):
+    path = tmp_path / "d.json"
+    path.write_text(json.dumps({"documents": [], "questions": [{"question": ""}]}))
+    with pytest.raises(ValueError, match="without text"):
+        load_dataset(path)
+
+
+def test_runner_asks_every_question_and_scores_refusals(client):
+    dataset = load_dataset(ROOT / DATASET)
+    ingest(client, dataset, ROOT / "eval", "eval")
+    results = ask_all(client, dataset, "eval")
+
+    assert len(results) == len(dataset["questions"])
+    unanswerable = [r for r in results if r["source"] is None]
+    assert unanswerable and all(r["refused"] and r["source_hit"] for r in unanswerable)
+    for r in results:
+        if r["source"] is not None:
+            assert not r["refused"]
+            assert len(r["cited_files"]) == 1
+            assert r["source_hit"] == (r["source"] in r["cited_files"])
+        assert r["seconds"] >= 0
+    assert summary(results).startswith(f"{len(results)} questions")
+
+
+def test_ingest_is_idempotent(client):
+    dataset = load_dataset(ROOT / DATASET)
+    ingest(client, dataset, ROOT / "eval", "eval")
+    ingest(client, dataset, ROOT / "eval", "eval")
+    docs = client.get("/documents", params={"collection": "eval"}).json()
+    assert sorted(d["filename"] for d in docs) == ["solar.md", "sourdough.md"]
+
+
+def test_main_writes_results_json(client, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("citerag.evaluate.httpx.Client", lambda **_: client)
+    out = tmp_path / "results.json"
+    main(["--dataset", str(ROOT / DATASET), "--out", str(out)])
+    results = json.loads(out.read_text())
+    assert len(results) == len(load_dataset(ROOT / DATASET)["questions"])
+    assert "results in" in capsys.readouterr().out
