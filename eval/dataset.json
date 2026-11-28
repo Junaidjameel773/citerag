@@ -1,0 +1,45 @@
+{
+  "documents": ["docs/solar.md", "docs/sourdough.md"],
+  "questions": [
+    {
+      "question": "How much power does a typical residential solar panel produce?",
+      "expected": "Between 350 and 450 watts under full sun.",
+      "source": "solar.md"
+    },
+    {
+      "question": "Why use microinverters instead of a string inverter?",
+      "expected": "Microinverters sit behind each panel, so shade on one panel does not reduce the output of the others.",
+      "source": "solar.md"
+    },
+    {
+      "question": "How should solar panels be cleaned?",
+      "expected": "Rinse them with water about twice a year; avoid abrasive brushes and high-pressure washers.",
+      "source": "solar.md"
+    },
+    {
+      "question": "How much output do manufacturers guarantee after 25 years?",
+      "expected": "At least 80 percent of the original output.",
+      "source": "solar.md"
+    },
+    {
+      "question": "How often should a sourdough starter kept in the fridge be fed?",
+      "expected": "Once a week.",
+      "source": "sourdough.md"
+    },
+    {
+      "question": "What is the hydration of the beginner sourdough recipe?",
+      "expected": "70 percent (350 g water for 500 g flour).",
+      "source": "sourdough.md"
+    },
+    {
+      "question": "At what temperature is the sourdough loaf baked with the lid on?",
+      "expected": "250 °C for 20 minutes.",
+      "source": "sourdough.md"
+    },
+    {
+      "question": "Who invented the photovoltaic cell?",
+      "expected": null,
+      "source": null
+    }
+  ]
+}
