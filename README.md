@@ -30,7 +30,7 @@ citerag is a self-hostable REST API for retrieval-augmented generation (RAG) ove
 | Follow-up questions rewritten from chat history | Done |
 | Evaluation dataset and runner | Done |
 | Evaluation metrics (faithfulness, answer relevance) | Done |
-| Docker image and one-command deploy | Planned |
+| Docker image and one-command deploy | Done |
 
 Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones).
 
@@ -62,6 +62,15 @@ uv run uvicorn citerag.main:app --reload
 ```
 
 Open http://localhost:8000/docs for the interactive API.
+
+### Docker
+
+```bash
+cp .env.example .env        # add your API key
+docker compose up -d
+```
+
+The API listens on port 8000. The Chroma store lives in the `chroma` named volume, so documents survive restarts, and the container healthcheck polls `/health`.
 
 ## Configuration
 
