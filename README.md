@@ -29,7 +29,7 @@ citerag is a self-hostable REST API for retrieval-augmented generation (RAG) ove
 | Collections to separate document sets | Done |
 | Follow-up questions rewritten from chat history | Done |
 | Evaluation dataset and runner | Done |
-| Evaluation metrics (faithfulness, answer relevance) | Planned |
+| Evaluation metrics (faithfulness, answer relevance) | Done |
 | Docker image and one-command deploy | Planned |
 
 Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones).
@@ -107,6 +107,8 @@ uv run python -m citerag.evaluate --url http://localhost:8000 --out eval/results
 ```
 
 The runner empties and refills the `eval` collection, sends every question to `/ask`, and writes one JSON record per question (`answer`, `refused`, `cited_files`, `source_hit`, `seconds`). `source_hit` is true when the answer cites the expected file, or, for the unanswerable question, when it refuses.
+
+Add `--judge` to also score each non-refused answer with the configured LLM (same `CITERAG_LLM_*` settings as the API): `faithfulness` (are the claims supported by the cited passages) and `answer_relevance` (does it address the question), each 0-1. Refusals score `null`. The runner prints the means as a table.
 
 ## Development
 

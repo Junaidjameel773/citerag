@@ -5,7 +5,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from citerag.answer import REFUSAL
-from citerag.evaluate import DATASET, ask_all, ingest, load_dataset, main, summary
+from citerag.evaluate import (
+    DATASET,
+    ask_all,
+    ingest,
+    judge_all,
+    judge_score,
+    load_dataset,
+    main,
+    summary,
+)
 from citerag.main import app, get_cached_llm
 
 ROOT = Path(__file__).parent.parent
@@ -62,6 +71,59 @@ def test_ingest_is_idempotent(client):
     ingest(client, dataset, ROOT / "eval", "eval")
     docs = client.get("/documents", params={"collection": "eval"}).json()
     assert sorted(d["filename"] for d in docs) == ["solar.md", "sourdough.md"]
+
+
+class JudgeLLM:
+    """Scores 5 for faithfulness prompts, 3 for relevance prompts; records what it was sent."""
+
+    def __init__(self):
+        self.calls = []
+
+    def complete(self, messages):
+        self.calls.append(messages)
+        return "5" if "support" in messages[0]["content"] else "Score: 3"
+
+
+def test_judge_scores_answers_and_skips_refusals(client):
+    dataset = load_dataset(ROOT / DATASET)
+    ingest(client, dataset, ROOT / "eval", "eval")
+    results = ask_all(client, dataset, "eval")
+    llm = JudgeLLM()
+    judge_all(llm, results)
+
+    for r in results:
+        if r["refused"]:
+            assert r["faithfulness"] is None and r["answer_relevance"] is None
+        else:
+            assert r["faithfulness"] == 1.0
+            assert r["answer_relevance"] == 0.5
+    answered = [r for r in results if not r["refused"]]
+    assert len(llm.calls) == 2 * len(answered)
+    assert answered[0]["passages"][0] in llm.calls[0][1]["content"]
+    assert "| faithfulness | 1.00 |" in summary(results)
+    assert "| answer relevance | 0.50 |" in summary(results)
+
+
+def test_judge_score_unparseable_reply_is_none():
+    class Rambler:
+        def complete(self, messages):
+            return "I cannot say"
+
+    assert judge_score(Rambler(), "Rate it.", "x") is None
+
+
+def test_summary_without_judge_has_no_table():
+    results = [{"source_hit": True, "refused": False}]
+    assert "Metric" not in summary(results)
+
+
+def test_main_judge_flag(client, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("citerag.evaluate.httpx.Client", lambda **_: client)
+    monkeypatch.setattr("citerag.llm.get_llm", JudgeLLM)
+    out = tmp_path / "results.json"
+    main(["--dataset", str(ROOT / DATASET), "--out", str(out), "--judge"])
+    assert any(r["faithfulness"] == 1.0 for r in json.loads(out.read_text()))
+    assert "| Metric | Mean (0-1) |" in capsys.readouterr().out
 
 
 def test_main_writes_results_json(client, tmp_path, monkeypatch, capsys):
