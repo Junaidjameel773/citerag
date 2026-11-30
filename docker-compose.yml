@@ -1,0 +1,21 @@
+services:
+  citerag:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CITERAG_CHROMA_PATH: /data/chroma
+    volumes:
+      - chroma:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  chroma:
