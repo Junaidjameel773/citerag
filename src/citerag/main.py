@@ -1,10 +1,13 @@
 import json
+import logging
+import time
+import uuid
 from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import PurePath
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -38,6 +41,40 @@ app = FastAPI(
     version=__version__,
     description="Document Q&A API with grounded, cited answers.",
 )
+
+
+logger = logging.getLogger("citerag.access")
+if not logger.handlers:  # one JSON object per line on stderr, independent of uvicorn's logging
+    logger.addHandler(logging.StreamHandler())
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Log method, path, status and duration as JSON; echo the id and duration as headers."""
+    request_id = uuid.uuid4().hex[:12]
+    start = time.perf_counter()
+    status = 500  # reported if the handler raises
+    try:
+        response = await call_next(request)
+        status = response.status_code
+    finally:
+        ms = round((time.perf_counter() - start) * 1000, 1)
+        logger.info(
+            json.dumps(
+                {
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": status,
+                    "duration_ms": ms,
+                }
+            )
+        )
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Process-Time-Ms"] = str(ms)
+    return response
 
 
 @lru_cache
