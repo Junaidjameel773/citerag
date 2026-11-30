@@ -96,6 +96,8 @@ Open http://localhost:8000/docs for the interactive API.
 
 **Collections:** every endpoint except `/health` takes an optional collection to keep document sets apart: a `collection` field in the `/search` and `/ask` JSON body, a `?collection=` query parameter on the `/documents` endpoints. Names are 1-61 letters, digits, `.`, `_` or `-`, starting and ending with a letter or digit. Omit it to use the default collection; an unknown collection is simply empty.
 
+**Logging:** every request writes one JSON line to stderr (`request_id`, `method`, `path`, `status`, `duration_ms`), and every response carries `X-Request-ID` and `X-Process-Time-Ms` headers.
+
 More endpoints land as milestones complete.
 
 ## Evaluation
