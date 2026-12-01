@@ -34,6 +34,7 @@ citerag is a self-hostable REST API for retrieval-augmented generation (RAG) ove
 | Optional API key authentication | Done |
 | Per-key rate limiting | Done |
 | Docker image published to GHCR on release | Done |
+| [Usage guide](docs/usage.md) with curl and Python examples | Done |
 
 Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones).
 
@@ -64,7 +65,7 @@ uv sync
 uv run uvicorn citerag.main:app --reload
 ```
 
-Open http://localhost:8000/docs for the interactive API.
+Open http://localhost:8000/docs for the interactive API, or follow the [usage guide](docs/usage.md) for `curl` and Python examples covering upload, ask, streaming, collections and providers.
 
 ### Docker
 
