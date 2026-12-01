@@ -32,6 +32,7 @@ citerag is a self-hostable REST API for retrieval-augmented generation (RAG) ove
 | Evaluation metrics (faithfulness, answer relevance) | Done |
 | Docker image and one-command deploy | Done |
 | Optional API key authentication | Done |
+| Per-key rate limiting | Done |
 
 Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones).
 
@@ -90,6 +91,7 @@ The API listens on port 8000. The Chroma store lives in the `chroma` named volum
 | `CITERAG_RERANK` | `false` | `true` to rerank `/ask` sources with a cross-encoder (needs `uv sync --extra local`) |
 | `CITERAG_RERANK_MODEL` | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Cross-encoder used when reranking |
 | `CITERAG_API_KEYS` | | Comma-separated API keys; when set, every endpoint except `/health` requires `Authorization: Bearer <key>` |
+| `CITERAG_RATE_LIMIT` | `0` | Requests per minute per API key (per client IP when auth is off); `0` disables |
 | `OPENAI_API_KEY` | | Required for the OpenAI provider |
 | `GEMINI_API_KEY` | | Required for the Gemini provider |
 | `GROQ_API_KEY` | | Required for the Groq provider |
@@ -108,6 +110,8 @@ The API listens on port 8000. The Chroma store lives in the `chroma` named volum
 **Collections:** every endpoint except `/health` takes an optional collection to keep document sets apart: a `collection` field in the `/search` and `/ask` JSON body, a `?collection=` query parameter on the `/documents` endpoints. Names are 1-61 letters, digits, `.`, `_` or `-`, starting and ending with a letter or digit. Omit it to use the default collection; an unknown collection is simply empty.
 
 **Authentication:** off by default. Set `CITERAG_API_KEYS` and send `Authorization: Bearer <key>` on every request except `GET /health`; a missing or unknown key gets `401`. The `/docs` page has an **Authorize** button for this.
+
+**Rate limiting:** off by default. With `CITERAG_RATE_LIMIT=N`, each API key (or client IP when auth is off) may make `N` requests in any 60-second window to every endpoint except `GET /health`. Further requests get `429` with a `Retry-After` header in seconds; rejected requests do not count. Counters live in memory, so each worker process limits on its own.
 
 **Logging:** every request writes one JSON line to stderr (`request_id`, `method`, `path`, `status`, `duration_ms`), and every response carries `X-Request-ID` and `X-Process-Time-Ms` headers.
 

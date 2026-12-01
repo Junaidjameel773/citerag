@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     rerank: bool = False
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     api_keys: str = ""  # comma-separated bearer tokens; empty disables auth
+    rate_limit: int = Field(0, ge=0)  # requests per minute per API key (or IP); 0 disables
     openai_api_key: str = Field("", validation_alias="OPENAI_API_KEY")
     gemini_api_key: str = Field("", validation_alias="GEMINI_API_KEY")
     groq_api_key: str = Field("", validation_alias="GROQ_API_KEY")

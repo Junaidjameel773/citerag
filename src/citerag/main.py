@@ -1,8 +1,11 @@
 import json
 import logging
+import math
 import secrets
+import threading
 import time
 import uuid
+from collections import deque
 from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import PurePath
@@ -117,7 +120,35 @@ def require_api_key(
     return credentials.credentials
 
 
-AUTH = [Depends(require_api_key)]
+# ponytail: in-memory and per process; every worker counts on its own and idle callers are only
+# dropped when they return. Move to Redis if you run several workers or see many distinct IPs.
+_hits: dict[str, deque[float]] = {}
+_hits_lock = threading.Lock()
+
+
+def rate_limit(request: Request, key: Annotated[str | None, Depends(require_api_key)]) -> None:
+    """429 once a caller (API key, or client IP without auth) exceeds CITERAG_RATE_LIMIT
+    requests in the last 60 seconds."""
+    limit = settings.rate_limit
+    if limit <= 0:
+        return
+    caller = f"key:{key}" if key else f"ip:{request.client.host if request.client else '?'}"
+    now = time.monotonic()
+    with _hits_lock:
+        hits = _hits.setdefault(caller, deque())
+        while hits and hits[0] <= now - 60:
+            hits.popleft()
+        if len(hits) >= limit:
+            retry = math.ceil(hits[0] + 60 - now)
+            raise HTTPException(
+                429,
+                f"Rate limit exceeded: {limit} requests per minute",
+                headers={"Retry-After": str(max(retry, 1))},
+            )
+        hits.append(now)
+
+
+GUARDS = [Depends(rate_limit)]  # rate_limit runs require_api_key first
 
 
 class DocumentInfo(BaseModel):
@@ -220,7 +251,7 @@ def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
 
-@app.post("/documents", status_code=201, dependencies=AUTH)
+@app.post("/documents", status_code=201, dependencies=GUARDS)
 async def upload_document(
     file: UploadFile,
     store: Annotated[ChunkStore, Depends(get_store)],
@@ -253,7 +284,7 @@ async def upload_document(
     return DocumentInfo(id=doc.id, filename=filename, chunks=len(chunks))
 
 
-@app.post("/search", dependencies=AUTH)
+@app.post("/search", dependencies=GUARDS)
 def search(
     req: SearchRequest,
     store: Annotated[ChunkStore, Depends(get_store)],
@@ -274,7 +305,7 @@ def _sse(event: str, data: str) -> str:
     return f"event: {event}\ndata: {data}\n\n"
 
 
-@app.post("/ask", response_model=AskResponse, dependencies=AUTH)
+@app.post("/ask", response_model=AskResponse, dependencies=GUARDS)
 def ask(
     req: AskRequest,
     store: Annotated[ChunkStore, Depends(get_store)],
@@ -318,14 +349,14 @@ def ask(
     return StreamingResponse(events(), media_type="text/event-stream")
 
 
-@app.get("/documents", dependencies=AUTH)
+@app.get("/documents", dependencies=GUARDS)
 def list_documents(
     store: Annotated[ChunkStore, Depends(get_store)], collection: CollectionQuery = None
 ) -> list[DocumentInfo]:
     return [DocumentInfo(**d) for d in store.documents(collection)]
 
 
-@app.delete("/documents/{document_id}", status_code=204, dependencies=AUTH)
+@app.delete("/documents/{document_id}", status_code=204, dependencies=GUARDS)
 def delete_document(
     document_id: str,
     store: Annotated[ChunkStore, Depends(get_store)],
