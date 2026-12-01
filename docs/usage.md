@@ -56,22 +56,6 @@ print(doc["id"], doc["chunks"])
 Errors: `415` for other file types, `413` above `CITERAG_MAX_UPLOAD_MB` (default 20),
 `400` if the file cannot be parsed, `422` if it holds no text (for example a scanned PDF).
 
-## List and delete documents
-
-```bash
-curl http://localhost:8000/documents
-# [{"id":"3f2b...","filename":"solar.md","chunks":4}]
-
-curl -X DELETE http://localhost:8000/documents/3f2b...   # 204, or 404 if unknown
-```
-
-```python
-for d in client.get("/documents").json():
-    print(d["id"], d["filename"], d["chunks"])
-
-client.delete(f"/documents/{doc['id']}").raise_for_status()
-```
-
 ## Search
 
 `/search` returns the top `k` chunks (1-50, default 5) without calling the LLM. Pick a `mode`:
@@ -215,6 +199,22 @@ with open("eval/docs/sourdough.md", "rb") as f:
     client.post("/documents", params={"collection": "baking"}, files={"file": f})
 body = {"question": "How often should I feed the starter?", "collection": "baking"}
 r = client.post("/ask", json=body).json()
+```
+
+## List and delete documents
+
+```bash
+curl http://localhost:8000/documents
+# [{"id":"3f2b...","filename":"solar.md","chunks":4}]
+
+curl -X DELETE http://localhost:8000/documents/3f2b...   # 204, or 404 if unknown
+```
+
+```python
+for d in client.get("/documents").json():
+    print(d["id"], d["filename"], d["chunks"])
+
+client.delete(f"/documents/{doc['id']}").raise_for_status()
 ```
 
 ## LLM providers
