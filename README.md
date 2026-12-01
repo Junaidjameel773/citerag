@@ -75,7 +75,7 @@ docker compose up -d
 
 The API listens on port 8000. The Chroma store lives in the `chroma` named volume, so documents survive restarts, and the container healthcheck polls `/health`.
 
-Each GitHub release also publishes a prebuilt image to GHCR, tagged with the version (`0.4.0`, `0.4`) and `latest`:
+Each GitHub release also publishes a prebuilt image to GHCR, tagged with the version (`0.4.0`, `0.4`) and `latest` (prereleases do not move `latest`):
 
 ```bash
 docker run -p 8000:8000 --env-file .env -v citerag-data:/data ghcr.io/junaidjameel773/citerag:latest
