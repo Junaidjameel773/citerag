@@ -1,5 +1,6 @@
 import json
 import logging
+import secrets
 import time
 import uuid
 from collections.abc import Iterator
@@ -9,6 +10,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from citerag import __version__
@@ -95,6 +97,27 @@ def get_cached_llm() -> LLM:
 @lru_cache
 def get_cached_reranker() -> CrossEncoderReranker | None:
     return get_reranker()
+
+
+bearer = HTTPBearer(auto_error=False)
+
+
+def require_api_key(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> str | None:
+    """Return the caller's API key; 401 unless it is in CITERAG_API_KEYS (if any are set)."""
+    keys = [k.strip() for k in settings.api_keys.split(",") if k.strip()]
+    if not keys:
+        return None
+    if credentials is None:
+        raise HTTPException(401, "Missing API key", headers={"WWW-Authenticate": "Bearer"})
+    token = credentials.credentials.encode()
+    if not any(secrets.compare_digest(token, k.encode()) for k in keys):
+        raise HTTPException(401, "Invalid API key", headers={"WWW-Authenticate": "Bearer"})
+    return credentials.credentials
+
+
+AUTH = [Depends(require_api_key)]
 
 
 class DocumentInfo(BaseModel):
@@ -197,7 +220,7 @@ def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
 
-@app.post("/documents", status_code=201)
+@app.post("/documents", status_code=201, dependencies=AUTH)
 async def upload_document(
     file: UploadFile,
     store: Annotated[ChunkStore, Depends(get_store)],
@@ -230,7 +253,7 @@ async def upload_document(
     return DocumentInfo(id=doc.id, filename=filename, chunks=len(chunks))
 
 
-@app.post("/search")
+@app.post("/search", dependencies=AUTH)
 def search(
     req: SearchRequest,
     store: Annotated[ChunkStore, Depends(get_store)],
@@ -251,7 +274,7 @@ def _sse(event: str, data: str) -> str:
     return f"event: {event}\ndata: {data}\n\n"
 
 
-@app.post("/ask", response_model=AskResponse)
+@app.post("/ask", response_model=AskResponse, dependencies=AUTH)
 def ask(
     req: AskRequest,
     store: Annotated[ChunkStore, Depends(get_store)],
@@ -295,14 +318,14 @@ def ask(
     return StreamingResponse(events(), media_type="text/event-stream")
 
 
-@app.get("/documents")
+@app.get("/documents", dependencies=AUTH)
 def list_documents(
     store: Annotated[ChunkStore, Depends(get_store)], collection: CollectionQuery = None
 ) -> list[DocumentInfo]:
     return [DocumentInfo(**d) for d in store.documents(collection)]
 
 
-@app.delete("/documents/{document_id}", status_code=204)
+@app.delete("/documents/{document_id}", status_code=204, dependencies=AUTH)
 def delete_document(
     document_id: str,
     store: Annotated[ChunkStore, Depends(get_store)],
