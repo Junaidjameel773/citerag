@@ -35,6 +35,8 @@ citerag is a self-hostable REST API for retrieval-augmented generation (RAG) ove
 | Per-key rate limiting | Done |
 | Docker image published to GHCR on release | Done |
 | [Usage guide](docs/usage.md) with curl and Python examples | Done |
+| [Sample documents](#try-it-with-sample-documents) for a quick trial | Done |
+| Demo GIF | Planned |
 
 Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones).
 
@@ -66,6 +68,22 @@ uv run uvicorn citerag.main:app --reload
 ```
 
 Open http://localhost:8000/docs for the interactive API, or follow the [usage guide](docs/usage.md) for `curl` and Python examples covering upload, ask, streaming, collections and providers.
+
+### Try it with sample documents
+
+The repo ships small documents to try citerag on: `samples/bike-care.pdf` (a 3-page bike maintenance handbook, so citations carry page numbers) and the two Markdown files in `eval/docs/`. With the API running:
+
+```bash
+for f in samples/bike-care.pdf eval/docs/*.md; do
+  curl -F "file=@$f" "http://localhost:8000/documents?collection=demo"; echo
+done
+
+curl -X POST http://localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "When should disc brake pads be replaced?", "collection": "demo"}'
+```
+
+The answer cites `bike-care.pdf`, page 3. Other questions to try: "How often should I lube the chain?", "What pressure for 25 mm road tires?", "How often should a sourdough starter in the fridge be fed?", and one the documents cannot answer, such as "Who invented the bicycle?", which comes back with `refused: true`.
 
 ### Docker
 
