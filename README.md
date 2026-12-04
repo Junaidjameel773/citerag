@@ -38,7 +38,7 @@ citerag is a self-hostable REST API for retrieval-augmented generation (RAG) ove
 | [Sample documents](#try-it-with-sample-documents) for a quick trial | Done |
 | Demo GIF | Planned |
 
-Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones).
+Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones); shipped changes are listed in the [changelog](CHANGELOG.md).
 
 ## Architecture
 
