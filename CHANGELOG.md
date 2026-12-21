@@ -4,7 +4,9 @@ All notable changes to citerag are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
-v0.4 "Ship it": deploy, secure and document the API.
+## [1.0.0] - 2026-12-21
+
+v1.0 "Ship it" (milestone v0.4): deploy, secure and document the API.
 
 ### Added
 

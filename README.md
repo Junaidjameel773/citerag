@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-3670A0?logo=python&logoColor=ffdd54)
 ![FastAPI](https://img.shields.io/badge/FastAPI-005571?logo=fastapi)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Status](https://img.shields.io/badge/status-active%20development-orange)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
 
 </div>
 
@@ -100,7 +100,7 @@ docker compose up -d
 
 The API listens on port 8000. The Chroma store lives in the `chroma` named volume, so documents survive restarts, and the container healthcheck polls `/health`.
 
-Each GitHub release also publishes a prebuilt image to GHCR, tagged with the version (`0.4.0`, `0.4`) and `latest` (prereleases do not move `latest`):
+Each GitHub release also publishes a prebuilt image to GHCR, tagged with the version (`1.0.0`, `1.0`) and `latest` (prereleases do not move `latest`):
 
 ```bash
 docker run -p 8000:8000 --env-file .env -v citerag-data:/data ghcr.io/junaidjameel773/citerag:latest
@@ -175,7 +175,7 @@ uv run ruff format .     # format
 - **v0.1 Core ingestion:** parsing, chunking, embeddings, vector store
 - **v0.2 Retrieval & answers:** search, citations, LLM providers, streaming
 - **v0.3 Quality:** hybrid search, reranking, evaluation suite
-- **v0.4 Ship it:** Docker, auth, rate limiting, docs
+- **v0.4 Ship it:** Docker, auth, rate limiting, docs, released as **v1.0.0**
 
 ## License
 
