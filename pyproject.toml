@@ -1,6 +1,6 @@
 [project]
 name = "citerag"
-version = "0.1.0"
+version = "1.0.0"
 description = "Document Q&A API with grounded, cited answers. FastAPI + ChromaDB + pluggable LLMs."
 readme = "README.md"
 license = "MIT"
