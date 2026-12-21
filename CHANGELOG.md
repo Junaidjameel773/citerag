@@ -14,6 +14,7 @@ v0.4 "Ship it": deploy, secure and document the API.
 - Docker image published to `ghcr.io/junaidjameel773/citerag` on every GitHub release (#61).
 - [Usage guide](docs/usage.md) with `curl` and Python examples (#62).
 - Sample documents (`samples/bike-care.pdf`) and a quick-trial section in the README (#63).
+- Demo GIF in the README, recorded from a real session (#31).
 
 ## [0.3.0] - 2026-11-30
 

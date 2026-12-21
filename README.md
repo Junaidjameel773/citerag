@@ -16,6 +16,12 @@
 
 citerag is a self-hostable REST API for retrieval-augmented generation (RAG) over PDFs, Markdown and text files. Every answer is grounded in your documents and returns the source file, page and passage it came from, so you can verify instead of trust.
 
+## Demo
+
+![citerag demo: upload a PDF, ask a question, get an answer with a page citation, and a refusal for an out-of-scope question](docs/demo.gif)
+
+A real session against a running citerag API (OpenAI provider) with `samples/bike-care.pdf`: the answer cites page 3, and a question the document does not cover is refused instead of guessed.
+
 ## Features
 
 | | Status |
@@ -36,7 +42,7 @@ citerag is a self-hostable REST API for retrieval-augmented generation (RAG) ove
 | Docker image published to GHCR on release | Done |
 | [Usage guide](docs/usage.md) with curl and Python examples | Done |
 | [Sample documents](#try-it-with-sample-documents) for a quick trial | Done |
-| Demo GIF | Planned |
+| [Demo GIF](#demo) | Done |
 
 Progress is tracked in [milestones](https://github.com/Junaidjameel773/citerag/milestones); shipped changes are listed in the [changelog](CHANGELOG.md).
 
